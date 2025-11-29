@@ -1,1 +1,7 @@
 ch*.md
+node_modules
+data/
+dist/
+*.trace.zip
+*.log
+*.tmp

@@ -1,0 +1,23 @@
+{
+  "name": "crawler-playwright",
+  "version": "0.1.0",
+  "description": "Playwright MCP stock screener crawler with Streamlit dashboard",
+  "type": "module",
+  "scripts": {
+    "crawl": "tsx src/index.ts",
+    "test": "npx playwright test",
+    "lint": "echo \"TODO: add ESLint config\"",
+    "format": "echo \"TODO: add Prettier config\"",
+    "build": "tsc -p tsconfig.json",
+    "start:dashboard": "streamlit run streamlit/app.py"
+  },
+  "dependencies": {
+    "playwright": "^1.48.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.48.0",
+    "tsx": "^4.7.1",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.4.5"
+  }
+}
