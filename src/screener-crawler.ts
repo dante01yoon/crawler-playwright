@@ -1,4 +1,6 @@
 import { chromium, Page } from 'playwright';
+import path from 'path';
+import fs from 'fs';
 import { ScreenerOptions, ScreenerRow } from './types.js';
 import { readCache, writeCache, isCacheFresh } from './cache.js';
 
@@ -23,11 +25,17 @@ async function ensureVolumeSort(page: Page): Promise<void> {
 
 async function extractRows(page: Page, limit: number): Promise<ScreenerRow[]> {
   await page.waitForSelector('table tbody tr');
-  const rows = await page.evaluate(
-    // Using Function constructor to avoid TS/emit helpers leaking into the page context
+  const rows = (await page.evaluate(
+    // Using Function constructor to avoid TS helpers leaking into the page context
     new Function(
       'maxRows',
       `
+      const normalizeTicker = (raw) => {
+        if (!raw) return '';
+        const match = raw.trim().match(/^[A-Z0-9]{1,5}(?:\\.[A-Z0-9]{1,3})?/);
+        return match ? match[0] : raw.trim();
+      };
+
       const table = document.querySelector('table');
       if (!table) return [];
 
@@ -65,7 +73,10 @@ async function extractRows(page: Page, limit: number): Promise<ScreenerRow[]> {
       return bodyRows.map((row) => {
         const cells = Array.from(row.querySelectorAll('td'));
         const pick = (i) => (i >= 0 && cells[i] ? (cells[i].textContent || '').trim() : '');
-        const ticker = pick(idx.ticker) || pick(idx.name);
+        const symbolAttr = row.getAttribute('data-rowkey') || '';
+        const rawTickerFromAttr = symbolAttr.includes(':') ? symbolAttr.split(':')[1] : symbolAttr;
+        const fallbackTicker = pick(idx.ticker) || pick(idx.name);
+        const ticker = normalizeTicker(rawTickerFromAttr || fallbackTicker);
         return {
           ticker,
           name: idx.name >= 0 ? pick(idx.name) : undefined,
@@ -77,11 +88,38 @@ async function extractRows(page: Page, limit: number): Promise<ScreenerRow[]> {
         };
       });
     `
-    ),
+    ) as any,
     limit
-  );
+  )) as ScreenerRow[];
 
   return rows;
+}
+
+function resolveChromiumPath(): string | undefined {
+  const envPath = process.env.PLAYWRIGHT_CHROMIUM_PATH?.trim();
+  if (envPath && fs.existsSync(envPath)) return envPath;
+  const candidates = [
+    '/Applications/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Google Chrome Beta.app/Contents/MacOS/Google Chrome Beta',
+    path.join(
+      process.env.HOME || '',
+      'Library',
+      'Caches',
+      'ms-playwright',
+      'chromium_headless_shell-1200',
+      'chrome-headless-shell-mac-arm64',
+      'chrome-headless-shell'
+    )
+  ];
+  for (const p of candidates) {
+    try {
+      if (fs.existsSync(p)) return p;
+    } catch {
+      continue;
+    }
+  }
+  return undefined;
 }
 
 export async function crawlScreener(options: ScreenerOptions = {}): Promise<ScreenerRow[]> {
@@ -93,7 +131,19 @@ export async function crawlScreener(options: ScreenerOptions = {}): Promise<Scre
     return cached!.rows.slice(0, limit);
   }
 
-  const browser = await chromium.launch({ headless: options.headless ?? true });
+  const executablePath = resolveChromiumPath();
+  if (process.env.PLAYWRIGHT_CHROMIUM_PATH && !executablePath) {
+    // eslint-disable-next-line no-console
+    console.warn(
+      `[crawl] PLAYWRIGHT_CHROMIUM_PATH is set but not found on disk: ${process.env.PLAYWRIGHT_CHROMIUM_PATH}`
+    );
+  }
+
+  const browser = await chromium.launch({
+    headless: options.headless ?? true,
+    executablePath,
+    args: ['--no-sandbox', '--disable-crashpad', '--disable-crash-reporter']
+  });
   const context = await browser.newContext({
     userAgent: options.userAgent || DEFAULT_USER_AGENT,
     viewport: { width: 1400, height: 900 }

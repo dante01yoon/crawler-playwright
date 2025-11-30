@@ -4,7 +4,8 @@
   "description": "Playwright MCP stock screener crawler with Streamlit dashboard",
   "type": "module",
   "scripts": {
-    "crawl": "tsx src/index.ts",
+    "crawl": "tsc -p tsconfig.json && node dist/src/index.js",
+    "crawl:news": "tsc -p tsconfig.json && node dist/src/news-runner.js",
     "test": "npx playwright test",
     "lint": "echo \"TODO: add ESLint config\"",
     "format": "echo \"TODO: add Prettier config\"",
@@ -16,6 +17,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.48.0",
+    "@types/node": "^22.9.0",
     "tsx": "^4.7.1",
     "ts-node": "^10.9.2",
     "typescript": "^5.4.5"

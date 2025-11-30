@@ -10,10 +10,11 @@ TradingView 스크리너(거래량 Top 50)를 Playwright(TypeScript)로 크롤�
 ```bash
 npm install
 ```
-Playwright 브라우저가 필요하면:
+Playwright 브라우저가 필요하면(기본 번들 설치):
 ```bash
-npx playwright install
+pnpm exec playwright install chromium
 ```
+시스템 크롬을 쓰려면 `PLAYWRIGHT_CHROMIUM_PATH=/Applications/Google\\ Chrome.app/Contents/MacOS/Google\\ Chrome` 처럼 실행 파일 경로를 지정하세요.
 Python 의존성(uv 권장):
 ```bash
 uv venv .venv

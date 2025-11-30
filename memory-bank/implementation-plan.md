@@ -18,6 +18,7 @@
 
 ## 주요 컴포넌트
 - `src/screener-crawler.ts`: TradingView Screener에서 Volume Top 50 추출.
+- `src/news-crawler.ts`: TradingView 티커 뉴스 패널에서 최신 5~10건 추출(제목/링크/소스/시간) 및 캐시.
 - `src/parsers/screener.ts`: 테이블 행 파싱/유효성 검사.
-- `streamlit/app.py`: 테이블/필터/하이라이트/스파크라인(가능 시) 렌더링, 수동/주기 새로고침.
-- `tests/screener.spec.ts`: 정상 흐름, 50개 미만 행, 차단/백오프 시나리오 검증.
+- `streamlit/app.py`: 테이블/필터/하이라이트/스파크라인(가능 시) 렌더링, 수동/주기 새로고침, 실시간 전광판(`st.empty` + 루프), 관심 티커(Session State), Plotly 캔들 탭, 뉴스 탭(TradingView 뉴스 캐시 표시).
+- `tests/screener.spec.ts`: 정상 흐름, 50개 미만 행, 차단/백오프 시나리오 검증. 뉴스 크롤러 테스트 추가 예정.
